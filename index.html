@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>بوابة المطور — دردشة OpenRouter والنشر المباشر</title>
+    <meta
+      name="description"
+      content="موقع ثابت خفيف باللغة العربية يربط نماذج OpenRouter مع GitHub وVercel وWebhooks مباشرة من متصفحك مع حفظ المفاتيح محلياً."
+    />
+    <meta property="og:title" content="بوابة المطور — دردشة OpenRouter والنشر المباشر" />
+    <meta
+      property="og:description"
+      content="موقع ثابت خفيف باللغة العربية يربط نماذج OpenRouter مع GitHub وVercel وWebhooks مباشرة من متصفحك مع حفظ المفاتيح محلياً."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Header (3-zone contract) -->
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button
+            type="button"
+            id="sidebar-toggle-btn"
+            class="icon-btn mobile-only"
+            aria-label="فتح سجل المحادثات"
+            title="سجل المحادثات"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <span class="brand-title">بوابة المطور</span>
+        </div>
+
+        <div id="topbar-meta" class="topbar-meta" aria-live="polite">
+          <span id="active-model-label" class="meta-text mono">deepseek/deepseek-chat</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span id="connected-services-summary" class="meta-text">غير متصل بعد</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" id="new-chat-top-btn" class="btn btn-secondary">
+            محادثة جديدة
+          </button>
+          <button type="button" id="open-connections-btn" class="btn btn-primary">
+            <span id="connection-status-dot" class="status-dot" hidden aria-hidden="true"></span>
+            <span>الاتصال</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <div class="workspace">
+        <!-- Sidebar (Right side in RTL) -->
+        <aside id="sidebar" class="sidebar" aria-label="سجل المحادثات">
+          <div class="sidebar-header">
+            <span class="sidebar-title">سجل المحادثات</span>
+            <button type="button" id="new-chat-sidebar-btn" class="btn btn-ghost btn-sm">
+              + محادثة جديدة
+            </button>
+          </div>
+          <div id="chat-history-list" class="chat-history-list"></div>
+          <div class="sidebar-footer">
+            <span class="privacy-note">المفاتيح والبيانات محفوظة محلياً في متصفحك فقط</span>
+          </div>
+        </aside>
+
+        <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+        <!-- Main Chat Area -->
+        <main class="chat-main">
+          <!-- Active Skills Bar -->
+          <div id="skills-bar" class="skills-bar" hidden>
+            <div class="skills-bar-info">
+              <span class="skills-bar-label">السكلات المفعلة:</span>
+              <span id="skills-bar-summary" class="skills-bar-summary"></span>
+            </div>
+            <button type="button" id="manage-skills-btn" class="btn btn-ghost btn-sm">
+              إدارة السكلات
+            </button>
+          </div>
+
+          <!-- Messages Feed -->
+          <section id="messages-container" class="messages-container" aria-live="polite">
+            <!-- Empty state or messages rendered dynamically -->
+          </section>
+
+          <!-- Composer Area -->
+          <footer class="composer-wrap">
+            <!-- Attachment Preview Chips -->
+            <div id="attachments-preview" class="attachments-preview" hidden></div>
+
+            <form id="chat-form" class="composer-box" autocomplete="off">
+              <!-- Right-side "+" Menu Button (first in RTL flex row) -->
+              <div class="plus-menu-anchor">
+                <button
+                  type="button"
+                  id="plus-menu-btn"
+                  class="icon-btn composer-plus-btn"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-label="إضافة ملف أو سكلات"
+                  title="إضافة مرفق أو مستودع سكلات"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <!-- 2-Option Popup Menu -->
+                <div id="plus-popup-menu" class="popup-menu" role="menu" hidden>
+                  <button type="button" id="menu-upload-file-btn" class="popup-menu-item" role="menuitem">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <span>رفع صورة أو ملف</span>
+                  </button>
+                  <button type="button" id="menu-import-skills-btn" class="popup-menu-item" role="menuitem">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span>إضافة رابط مستودع سكلات وأتمتة</span>
+                  </button>
+                </div>
+              </div>
+
+              <input
+                type="file"
+                id="file-picker-input"
+                multiple
+                accept="image/png,image/jpeg,image/webp,.txt,.md,.json,.js,.ts,.jsx,.tsx,.html,.css,.py,.csv,.yml,.yaml,.xml,.sql,.sh,.env"
+                hidden
+              />
+
+              <textarea
+                id="chat-input"
+                class="composer-textarea"
+                rows="1"
+                placeholder="اكتب رسالتك أو أمراً لإنشاء مستودع / رفع ملفات / نشر Vercel، أو الصق رابطاً..."
+              ></textarea>
+
+              <!-- Left-side Send Button (last in RTL flex row) -->
+              <button type="submit" id="send-btn" class="btn btn-send" aria-label="إرسال">
+                <span>إرسال</span>
+              </button>
+            </form>
+          </footer>
+        </main>
+      </div>
+    </div>
+
+    <!-- Connections & Permissions Modal -->
+    <div id="connections-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="connections-modal-title" hidden>
+      <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+          <div>
+            <h2 id="connections-modal-title" class="modal-title">الاتصالات والأذونات</h2>
+            <p class="modal-subtitle">تُحفظ جميع المفاتيح في متصفحك المحلي فقط وترسل الطلبات مباشرة من جهازك.</p>
+          </div>
+          <button type="button" class="icon-btn modal-close-btn" data-close-modal="connections-modal" aria-label="إغلاق">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- OpenRouter Section -->
+          <section class="conn-section">
+            <div class="conn-section-head">
+              <div>
+                <h3 class="conn-title">OpenRouter API</h3>
+                <p class="conn-desc">توجيه المحادثات إلى نماذج الذكاء الاصطناعي عبر مفتاحك الشخصي.</p>
+              </div>
+              <div id="openrouter-status" class="conn-status">
+                <span class="status-dot"></span>
+                <span>غير متصل</span>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="or-api-key">مفتاح OpenRouter API Key</label>
+                <div class="input-with-toggle">
+                  <input type="password" id="or-api-key" class="input mono" placeholder="sk-or-v1-..." autocomplete="off" />
+                  <button type="button" class="btn btn-ghost btn-sm toggle-secret-btn" data-target="or-api-key">إظهار</button>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="or-model-select">النموذج (Model)</label>
+                <select id="or-model-select" class="input mono">
+                  <option value="deepseek/deepseek-chat">deepseek/deepseek-chat</option>
+                  <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
+                  <option value="google/gemini-2.5-flash">google/gemini-2.5-flash</option>
+                  <option value="custom">كتابة اسم نموذج مخصص...</option>
+                </select>
+              </div>
+
+              <div id="or-custom-model-wrap" class="form-field" hidden>
+                <label for="or-custom-model">اسم النموذج المخصص</label>
+                <input type="text" id="or-custom-model" class="input mono" placeholder="anthropic/claude-3.5-sonnet" />
+              </div>
+            </div>
+
+            <div class="conn-actions">
+              <button type="button" id="save-openrouter-btn" class="btn btn-primary">اتصال وحفظ</button>
+            </div>
+          </section>
+
+          <!-- GitHub Section -->
+          <section class="conn-section">
+            <div class="conn-section-head">
+              <div>
+                <h3 class="conn-title">GitHub</h3>
+                <p class="conn-desc">إنشاء المستودعات ورفع الملفات والمجلدات بعد موافقتك (صلاحية repo).</p>
+              </div>
+              <div id="github-status" class="conn-status">
+                <span class="status-dot"></span>
+                <span>غير متصل</span>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="gh-token">GitHub Personal Access Token</label>
+                <div class="input-with-toggle">
+                  <input type="password" id="gh-token" class="input mono" placeholder="ghp_... أو github_pat_..." autocomplete="off" />
+                  <button type="button" class="btn btn-ghost btn-sm toggle-secret-btn" data-target="gh-token">إظهار</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="conn-actions">
+              <button type="button" id="verify-github-btn" class="btn btn-primary">اتصال وتحقق</button>
+              <button type="button" id="toggle-gh-oauth-btn" class="btn btn-secondary">إعدادات GitHub OAuth</button>
+            </div>
+
+            <!-- Optional OAuth fields for future hosting -->
+            <div id="gh-oauth-panel" class="oauth-subpanel" hidden>
+              <p class="oauth-hint">خيار متقدم عند استضافة الموقع مع نقطة تبادل رمز (Token Exchange Proxy):</p>
+              <div class="form-grid two-cols">
+                <div class="form-field">
+                  <label for="gh-oauth-client-id">Client ID</label>
+                  <input type="text" id="gh-oauth-client-id" class="input mono" placeholder="Ov23li..." />
+                </div>
+                <div class="form-field">
+                  <label for="gh-oauth-redirect-url">Redirect URL</label>
+                  <input type="url" id="gh-oauth-redirect-url" class="input mono" placeholder="https://your-site.vercel.app" />
+                </div>
+                <div class="form-field full-col">
+                  <label for="gh-oauth-proxy-url">رابط تبادل الرمز (OAuth Token Exchange Proxy - اختياري)</label>
+                  <input type="url" id="gh-oauth-proxy-url" class="input mono" placeholder="https://your-worker.workers.dev/github/token" />
+                </div>
+              </div>
+              <div class="conn-actions">
+                <button type="button" id="start-gh-oauth-btn" class="btn btn-secondary">Connect with GitHub (OAuth)</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Vercel Section -->
+          <section class="conn-section">
+            <div class="conn-section-head">
+              <div>
+                <h3 class="conn-title">Vercel</h3>
+                <p class="conn-desc">نشر الملفات والمواقع الثابتة مباشرة إلى Vercel والحصول على رابط حي.</p>
+              </div>
+              <div id="vercel-status" class="conn-status">
+                <span class="status-dot"></span>
+                <span>غير متصل</span>
+              </div>
+            </div>
+
+            <div class="form-grid two-cols">
+              <div class="form-field">
+                <label for="vc-token">Vercel API Token</label>
+                <div class="input-with-toggle">
+                  <input type="password" id="vc-token" class="input mono" placeholder="vercel_token..." autocomplete="off" />
+                  <button type="button" class="btn btn-ghost btn-sm toggle-secret-btn" data-target="vc-token">إظهار</button>
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="vc-team-id">Team ID (اختياري)</label>
+                <input type="text" id="vc-team-id" class="input mono" placeholder="team_..." />
+              </div>
+            </div>
+
+            <div class="conn-actions">
+              <button type="button" id="verify-vercel-btn" class="btn btn-primary">اتصال وتحقق</button>
+            </div>
+          </section>
+
+          <!-- Custom Webhook / External Website Section -->
+          <section class="conn-section">
+            <div class="conn-section-head">
+              <div>
+                <h3 class="conn-title">موقع خارجي أو Webhook مخصص</h3>
+                <p class="conn-desc">إرسال النصوص البرمجية أو البيانات إلى أي رابط API خارجي بإذنك.</p>
+              </div>
+              <div id="webhook-status" class="conn-status">
+                <span class="status-dot"></span>
+                <span>غير مهيأ</span>
+              </div>
+            </div>
+
+            <div class="form-grid two-cols">
+              <div class="form-field">
+                <label for="wh-name">اسم الخدمة (اختياري)</label>
+                <input type="text" id="wh-name" class="input" placeholder="مثال: خادمي الشخصي" />
+              </div>
+              <div class="form-field">
+                <label for="wh-method">طريقة الإرسال</label>
+                <select id="wh-method" class="input mono">
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="PATCH">PATCH</option>
+                </select>
+              </div>
+              <div class="form-field full-col">
+                <label for="wh-url">رابط API / Webhook URL</label>
+                <input type="url" id="wh-url" class="input mono" placeholder="https://example.com/api/upload" />
+              </div>
+              <div class="form-field full-col">
+                <label for="wh-token">رمز التفويض (Authorization Token)</label>
+                <div class="input-with-toggle">
+                  <input type="password" id="wh-token" class="input mono" placeholder="Bearer ... أو التوكن مباشرة" autocomplete="off" />
+                  <button type="button" class="btn btn-ghost btn-sm toggle-secret-btn" data-target="wh-token">إظهار</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="conn-actions">
+              <button type="button" id="save-webhook-btn" class="btn btn-primary">حفظ الرابط</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="disconnect-all-btn" class="btn btn-danger">
+            حذف البيانات وقطع الاتصال
+          </button>
+          <button type="button" class="btn btn-secondary" data-close-modal="connections-modal">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Import Skills Mini-Modal -->
+    <div id="skills-import-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="skills-import-title" hidden>
+      <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+          <div>
+            <h2 id="skills-import-title" class="modal-title">استيراد سكلات وأتمتة من GitHub</h2>
+            <p class="modal-subtitle">يجلب ملفات SKILL.md وREADME.md و.cursorrules ومجلد skills/ وتُحفظ محلياً.</p>
+          </div>
+          <button type="button" class="icon-btn modal-close-btn" data-close-modal="skills-import-modal" aria-label="إغلاق">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <form id="skills-import-form" class="modal-body">
+          <div class="form-field">
+            <label for="skill-repo-url">رابط مستودع GitHub أو ملف SKILL.md</label>
+            <input
+              type="url"
+              id="skill-repo-url"
+              class="input mono"
+              required
+              placeholder="https://github.com/owner/repo"
+            />
+          </div>
+          <p id="skills-import-feedback" class="inline-feedback" hidden></p>
+          <div class="conn-actions">
+            <button type="submit" id="import-skill-submit-btn" class="btn btn-primary">استيراد وتفعيل</button>
+            <button type="button" class="btn btn-secondary" data-close-modal="skills-import-modal">إلغاء</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Manage Active Skills Modal -->
+    <div id="skills-manage-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="skills-manage-title" hidden>
+      <div class="modal-dialog modal-md">
+        <div class="modal-header">
+          <div>
+            <h2 id="skills-manage-title" class="modal-title">إدارة السكلات المستوردة</h2>
+            <p class="modal-subtitle">فعّل أو عطّل السكلات المضافة لتوجيه تعليمات الذكاء الاصطناعي.</p>
+          </div>
+          <button type="button" class="icon-btn modal-close-btn" data-close-modal="skills-manage-modal" aria-label="إغلاق">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div id="skills-manage-list" class="modal-body"></div>
+        <div class="modal-footer">
+          <button type="button" id="open-import-from-manage-btn" class="btn btn-primary">إضافة مستودع سكلات</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="skills-manage-modal">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>
